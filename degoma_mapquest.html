@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NAVX – Route Finder</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #f5f3ee;
+      --surface: #ffffff;
+      --surface2: #f0ede6;
+      --border: #ddd9d0;
+      --ink: #1a1916;
+      --ink2: #6b6760;
+      --ink3: #9e9b96;
+      --accent: #d4501a;
+      --accent2: #1a5cd4;
+      --green: #1a7a3c;
+      --radius: 3px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    /* Grain texture overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.4;
+    }
+
+    .page {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 52px 24px 80px;
+    }
+
+    /* Header */
+    header {
+      margin-bottom: 48px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 1.5px solid var(--ink);
+      padding-bottom: 16px;
+    }
+
+    .logo {
+      font-family: 'Space Mono', monospace;
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: -2px;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .logo .x { color: var(--accent); }
+
+    .logo-sub {
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--ink3);
+      font-family: 'Space Mono', monospace;
+      margin-top: 6px;
+    }
+
+    .header-badge {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--ink3);
+      font-family: 'Space Mono', monospace;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 2px;
+      background: var(--surface2);
+    }
+
+    /* Form section */
+    .section-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--ink3);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .form-wrap {
+      background: var(--surface);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 32px;
+    }
+
+    .form-inner {
+      padding: 24px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 40px 1fr;
+      gap: 0;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .field-wrap { position: relative; }
+
+    .field-tag {
+      position: absolute;
+      top: 9px;
+      left: 11px;
+      font-family: 'Space Mono', monospace;
+      font-size: 8px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--ink3);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .field-wrap input {
+      width: 100%;
+      padding: 28px 12px 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--ink);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .field-wrap input::placeholder { color: var(--ink3); font-weight: 400; }
+
+    .field-wrap input:focus {
+      outline: none;
+      border-color: var(--ink);
+      background: var(--surface);
+    }
+
+    .arrow-mid {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      color: var(--ink3);
+      padding-top: 10px;
+    }
+
+    .form-footer {
+      display: flex;
+      gap: 0;
+      border-top: 1px solid var(--border);
+    }
+
+    #btn {
+      flex: 1;
+      padding: 14px 20px;
+      background: var(--ink);
+      border: none;
+      color: #f5f3ee;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    #btn:hover { background: var(--accent); }
+    #btn:disabled { background: var(--border); color: var(--ink3); cursor: not-allowed; }
+
+    #clear-btn {
+      padding: 14px 20px;
+      background: transparent;
+      border: none;
+      border-left: 1px solid var(--border);
+      color: var(--ink3);
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: color 0.15s, background 0.15s;
+    }
+    #clear-btn:hover { color: var(--ink); background: var(--surface2); }
+
+    .error-msg {
+      padding: 10px 16px;
+      background: #fff0ec;
+      border-top: 1px solid #f5c4b3;
+      color: var(--accent);
+      font-size: 13px;
+      font-family: 'Space Mono', monospace;
+      display: none;
+    }
+
+    /* Results */
+    #result-card { display: none; animation: fadeUp 0.3s ease both; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Stats row */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+
+    .stat {
+      background: var(--surface);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-accent {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+
+    .stat:nth-child(1) .stat-accent { background: var(--accent2); }
+    .stat:nth-child(2) .stat-accent { background: var(--green); }
+    .stat:nth-child(3) .stat-accent { background: var(--accent); }
+
+    .stat-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+
+    .stat-lbl {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--ink3);
+      font-family: 'Space Mono', monospace;
+    }
+
+    /* Detail card */
+    .detail-card {
+      background: var(--surface);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .detail-head {
+      padding: 10px 16px;
+      background: var(--ink);
+      color: #f5f3ee;
+      font-family: 'Space Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      gap: 16px;
+    }
+
+    .detail-row:last-child { border-bottom: none; }
+
+    .dk { color: var(--ink2); flex-shrink: 0; }
+    .dv { color: var(--ink); font-weight: 500; text-align: right; }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 2px;
+      font-size: 10px;
+      font-family: 'Space Mono', monospace;
+      letter-spacing: 0.5px;
+    }
+
+    .tag-yes { background: #e4f4eb; color: var(--green); border: 1px solid #9fd4b5; }
+    .tag-no  { background: var(--surface2); color: var(--ink3); border: 1px solid var(--border); }
+
+    /* Map */
+    .map-wrap {
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .map-label {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: var(--ink);
+      color: #f5f3ee;
+      font-family: 'Space Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 2px;
+      z-index: 1;
+    }
+
+    #map-img {
+      width: 100%;
+      display: block;
+      filter: sepia(0.15) contrast(1.05);
+    }
+
+    @media (max-width: 520px) {
+      .input-row { grid-template-columns: 1fr; }
+      .arrow-mid { display: none; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .stats .stat:last-child { grid-column: span 2; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div>
+      <div class="logo">NAV<span class="x">X</span></div>
+      <div class="logo-sub">Route Intelligence</div>
+    </div>
+    <div class="header-badge">MapQuest API v2</div>
+  </header>
+
+  <div class="section-label">Route configuration</div>
+
+  <div class="form-wrap">
+    <div class="form-inner">
+      <div class="input-row">
+        <div class="field-wrap">
+          <span class="field-tag">From</span>
+          <input type="text" id="from" placeholder="Starting location…"/>
+        </div>
+        <div class="arrow-mid">→</div>
+        <div class="field-wrap">
+          <span class="field-tag">To</span>
+          <input type="text" id="to" placeholder="End location…"/>
+        </div>
+      </div>
+    </div>
+    <div class="error-msg" id="error"></div>
+    <div class="form-footer">
+      <button id="btn" onclick="getRoute()">Execute route scan</button>
+      <button id="clear-btn" onclick="clearAll()">Clear</button>
+    </div>
+  </div>
+
+  <div id="result-card">
+
+    <div class="section-label">Route summary</div>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-accent"></div>
+        <div class="stat-val" id="s-dist">–</div>
+        <div class="stat-lbl">Kilometers</div>
+      </div>
+      <div class="stat">
+        <div class="stat-accent"></div>
+        <div class="stat-val" id="s-time">–</div>
+        <div class="stat-lbl">Travel time</div>
+      </div>
+      <div class="stat">
+        <div class="stat-accent"></div>
+        <div class="stat-val" id="s-fuel">–</div>
+        <div class="stat-lbl">Fuel (liters)</div>
+      </div>
+    </div>
+
+    <div class="section-label">Route details</div>
+    <div class="detail-card">
+      <div class="detail-head">Response payload</div>
+      <div id="detail-rows"></div>
+    </div>
+
+    <div class="section-label">Visual map</div>
+    <div class="map-wrap">
+      <div class="map-label">Route map</div>
+      <img id="map-img" alt="Route map"/>
+    </div>
+
+  </div>
+
+</div>
+<script>
+  const API_KEY = "Ca04kVNLR7kqwbv8v7qMJMPBVKAcPUey";
+
+  document.getElementById("from").addEventListener("keydown", e => {
+    if (e.key === "Enter") document.getElementById("to").focus();
+  });
+  document.getElementById("to").addEventListener("keydown", e => {
+    if (e.key === "Enter") getRoute();
+  });
+
+  function clearAll() {
+    document.getElementById("from").value = "";
+    document.getElementById("to").value = "";
+    document.getElementById("result-card").style.display = "none";
+    document.getElementById("error").style.display = "none";
+  }
+
+  function showErr(msg) {
+    const e = document.getElementById("error");
+    e.textContent = msg;
+    e.style.display = "block";
+    document.getElementById("btn").disabled = false;
+    document.getElementById("btn").textContent = "Execute route scan";
+  }
+
+  function tag(val, yes) {
+    return `<span class="tag ${yes ? 'tag-yes' : 'tag-no'}">${yes ? "Yes" : "No"}</span>`;
+  }
+
+  function row(k, v) {
+    return `<div class="detail-row"><span class="dk">${k}</span><span class="dv">${v}</span></div>`;
+  }
+
+  async function getRoute() {
+    const from = document.getElementById("from").value.trim();
+    const to   = document.getElementById("to").value.trim();
+    const err  = document.getElementById("error");
+    const btn  = document.getElementById("btn");
+
+    err.style.display = "none";
+    if (!from || !to) { showErr("Both origin and destination are required."); return; }
+
+    btn.disabled = true;
+    btn.textContent = "Scanning…";
+
+    try {
+      const url = `https://www.mapquestapi.com/directions/v2/route?key=${API_KEY}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&unit=k&routeType=fastest`;
+      const res  = await fetch(url);
+      const data = await res.json();
+
+      if (data.info.statuscode !== 0) {
+        showErr("API error " + data.info.statuscode + ": " + (data.info.messages[0] || "Unknown"));
+        return;
+      }
+
+      const r    = data.route;
+      const loc0 = r.locations[0];
+      const loc1 = r.locations[1];
+      const fromFmt = [loc0.adminArea5, loc0.adminArea3, loc0.adminArea1].filter(Boolean).join(", ");
+      const toFmt   = [loc1.adminArea5, loc1.adminArea3, loc1.adminArea1].filter(Boolean).join(", ");
+
+      document.getElementById("s-dist").textContent = r.distance.toFixed(1);
+      document.getElementById("s-time").textContent = r.formattedTime;
+      document.getElementById("s-fuel").textContent = r.fuelUsed ? r.fuelUsed.toFixed(2) : "N/A";
+
+      document.getElementById("detail-rows").innerHTML = [
+        row("Status",       "200 — OK"),
+        row("From",         fromFmt || from),
+        row("To",           toFmt   || to),
+        row("Distance",     r.distance.toFixed(2) + " km"),
+        row("Duration",     Math.round(r.time / 60) + " min"),
+        row("Formatted time", r.formattedTime),
+        row("Fuel used",    r.fuelUsed ? r.fuelUsed.toFixed(2) + " L" : "N/A"),
+        row("Toll road",    tag("Toll", r.hasTollRoad)),
+        row("Highway",      tag("Highway", r.hasHighway)),
+        row("Ferry",        tag("Ferry", r.hasFerry)),
+        row("Route points", r.shape?.shapePoints?.length ?? "N/A"),
+      ].join("");
+
+      document.getElementById("map-img").src =
+        `https://www.mapquestapi.com/staticmap/v5/map?key=${API_KEY}&size=720,320&type=map&locations=${encodeURIComponent(from)}|marker-start||${encodeURIComponent(to)}|marker-end`;
+
+      const card = document.getElementById("result-card");
+      card.style.display = "block";
+      card.style.animation = "none";
+      void card.offsetWidth;
+      card.style.animation = "fadeUp 0.3s ease both";
+
+    } catch(e) {
+      showErr("Network error: " + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Execute route scan";
+    }
+  }
+</script>
+</body>
+</html>
